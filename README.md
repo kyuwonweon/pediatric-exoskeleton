@@ -10,7 +10,7 @@ the hip angle alone, then applies the hip torque a healthy hip produces at that 
 
 ```
 thigh angle ─► phase estimate ─► torque map ─► safety layer ─► motor board
-  (50 Hz)      (phase portrait)  (Reznick 2021)  (caps, limits)  (CubeMars AKE60-8)
+  (50 Hz)     (phase portrait) (Reznick 2021) (caps, limits) (CubeMars AKE60-8)
 ```
 
 ---
@@ -18,10 +18,7 @@ thigh angle ─► phase estimate ─► torque map ─► safety layer ─► m
 ## How it works
 
 1. **Phase estimation.** Thigh angle plotted against its integral traces a circle each stride.
-   The angle around that circle is the gait phase (Villarreal & Gregg 2016; Quintero et al. 2018):
-
-   $$\phi = \operatorname{atan2}\left(\int (\theta - \bar\theta)\,dt,\; \theta - \bar\theta\right)$$
-
+   The angle around that circle is the gait phase (Villarreal & Gregg 2016; Quintero et al. 2018)
 2. **Torque map.** Phase is mapped to normal human hip torque, fit to the Reznick et al. 2021
    walking dataset, and scaled to a set peak.
 3. **Safety.** Torque cap, rate limit, joint stops and a sensor-jump check. A fault zeroes the command.
@@ -112,56 +109,52 @@ The commands below run from the repository root unless a `cd` is shown.
 
 ### 1. Controller
 
-**Unit tests** (no hardware or dataset needed; `pip install numpy pytest`):
+**Live controller.** Run each step in its own terminal (after `source ~/exo_ws/install/setup.bash`).
 
-```bash
-cd kinematic_control && python -m pytest tests
-```
+1. **Board bridge** with the phase-torque controller on both boards:
 
-**Evaluate the phase estimator** on held-out dataset subjects (this also refits and saves the phase lookup):
+   ```bash
+   ros2 launch micropython_logger cubemars_can.launch.py ctrl:=PhaseTorque
+   ```
 
-```bash
-cd kinematic_control && python -m kinematic_control.estimation.phase_portrait
-```
+2. **rqt**, to switch the board-side controller on and set its limits:
 
-**Live controller.** Start the board bridge with the phase-torque controller, then the phase node. The node only
-computes by default; it sends torque only when `send` is true:
+   ```bash
+   rqt
+   ```
+   `enable_controller` turns torque on or off (your kill switch),
+   `max_torque_Nm` is the board's torque cap (0.1–2 Nm), and `rx_timeout_ms` is how long the board waits for a torque command before applying 0 Nm (250 ms works over Wi-Fi).
 
-```bash
-ros2 launch micropython_logger cubemars_can.launch.py ctrl:=PhaseTorque
-cd kinematic_control && python -m kinematic_control.ros.phase_controller_node --ros-args -p peak_Nm:=0.5 -p send:=false
-```
+3. **Phase controller node.** It only computes by default; torque is sent only when `send` is true:
 
-The node publishes `/phase_ctrl/left` and `/phase_ctrl/right` with hip angle, phase, desired and safe torque, and
-fault flags. The full message layout is in the docstring of `phase_controller_node.py`. Enable the board-side
-controller and its torque cap (`max_torque_Nm`, 0.1–2 Nm) from rqt.
+   ```bash
+   cd kinematic_control
+   python -m kinematic_control.ros.phase_controller_node --ros-args -p peak_Nm:=0.5 -p send:=false
+   ros2 service call /phase_controller/send std_srvs/srv/SetBool "{data: true}"    # start sending
+   ros2 service call /phase_controller/send std_srvs/srv/SetBool "{data: false}"   # stop sending
+   ros2 service call /phase_controller/reset std_srvs/srv/Trigger                  # clear a latched fault
+   ```
 
-> **Safety:** enable `send` only with the exo on a bench or with a trained operator present,
-> and start with a low `peak_Nm`.
+   It publishes `/phase_ctrl/left` and `/phase_ctrl/right` with hip angle, phase, desired and safe torque, and fault flags. The full message layout is in the docstring of `phase_controller_node.py`.
 
-### 2. Firmware
+4. **PlotJuggler**, live view (tab 1: angle, velocity, acceleration, current; tab 2: phase portrait, torque map, and
+   assist (green) vs resist (red) motor power):
 
-`firmware/id1` (left, CAN node 1) and `firmware/id2` (right, CAN node 2) are full copies of the files on each
-Portenta board. They differ in `params.json`, `config.py`, `boot.py`, `main.py` and a few drivers, so always copy
-the folder that matches the board.
+   ```bash
+   ros2 run plotjuggler plotjuggler -n -l config/PlotJuggler_RobotState_CubeMars0102.xml
+   ```
 
-**Desktop test** of the phase-torque controller (no board needed):
+5. **Record a bag** of every topic, for analysis after the session:
 
-```bash
-python3 firmware/tests/test_ctrl_phase_torque.py firmware/id1 firmware/id1
-python3 firmware/tests/test_ctrl_phase_torque.py firmware/id2 firmware/id2
-```
+   ```bash
+   ros2 bag record -a -o walk_<speed>mph_<setting>
+   ```
 
-**Check a board against the repo** (read-only, no reset; `pip install pyserial`):
+> **Safety:** enable `send` only with the exo on a bench or with a trained operator present, and start with a low
+> `peak_Nm` and `max_torque_Nm`. To stop: set `enable_controller` off in rqt, or Ctrl-C the phase node (the board
+> drops to 0 Nm after `rx_timeout_ms`).
 
-```bash
-python3 sim/exo_model/tools/board_hash.py firmware/id2 /dev/ttyACM0
-```
-
-**Upload.** The board mounts as a USB drive: back up its current files first, then copy the matching folder's
-contents onto it and reset the board. Run `board_hash.py` again afterwards to confirm every file matches.
-
-### 3. Simulation
+### 2. Simulation
 
 Two Python environments are used: one for the exo model and virtual bench, one for the RL walker (JAX).
 
