@@ -5,7 +5,7 @@
    <Container>
     <DockSplitter count="4" orientation="-" sizes="0.229471;0.309336;0.229471;0.231721">
      <DockSplitter count="2" orientation="|" sizes="0.5;0.5">
-      <DockArea name="angle: left">
+      <DockArea name="angle: RIGHT leg (id1)">
        <plot flip_x="false" flip_y="false" line_width="1.0" mode="TimeSeries">
         <range bottom="36.011963" left="313.220147" right="318.225866" top="36.934814"/>
         <limitY/>
@@ -13,7 +13,7 @@
         <curve color="#d62728" name="/robot_state_CubeMars_id1/data[6]"/>
        </plot>
       </DockArea>
-      <DockArea name="angle : right">
+      <DockArea name="angle: LEFT leg (id2)">
        <plot flip_x="false" flip_y="false" line_width="1.0" mode="TimeSeries">
         <range bottom="26.379791" left="313.220147" right="318.225866" top="26.472076"/>
         <limitY/>
@@ -23,14 +23,14 @@
       </DockArea>
      </DockSplitter>
      <DockSplitter count="2" orientation="|" sizes="0.5;0.5">
-      <DockArea name="velocity">
+      <DockArea name="velocity: RIGHT (id1)">
        <plot flip_x="false" flip_y="false" line_width="1.0" mode="TimeSeries">
         <range bottom="-24.478724" left="313.220147" right="318.225866" top="15.307822"/>
         <limitY/>
         <curve color="#1f77b4" name="/robot_state_CubeMars_id1/data[2]"/>
        </plot>
       </DockArea>
-      <DockArea name="velocity">
+      <DockArea name="velocity: LEFT (id2)">
        <plot flip_x="false" flip_y="false" line_width="1.0" mode="TimeSeries">
         <range bottom="-31.399812" left="313.220147" right="318.225866" top="18.743133"/>
         <limitY/>
@@ -39,14 +39,14 @@
       </DockArea>
      </DockSplitter>
      <DockSplitter count="2" orientation="|" sizes="0.5;0.5">
-      <DockArea name="acceleration">
+      <DockArea name="acceleration: RIGHT (id1)">
        <plot flip_x="false" flip_y="false" line_width="1.0" mode="TimeSeries">
         <range bottom="-367.373561" left="313.220147" right="318.225866" top="241.258388"/>
         <limitY/>
         <curve color="#1f77b4" name="/robot_state_CubeMars_id1/data[3]"/>
        </plot>
       </DockArea>
-      <DockArea name="acceleration">
+      <DockArea name="acceleration: LEFT (id2)">
        <plot flip_x="false" flip_y="false" line_width="1.0" mode="TimeSeries">
         <range bottom="-469.224108" left="313.220147" right="318.225866" top="280.282061"/>
         <limitY/>
@@ -55,14 +55,14 @@
       </DockArea>
      </DockSplitter>
      <DockSplitter count="2" orientation="|" sizes="0.5;0.5">
-      <DockArea name="current">
+      <DockArea name="current: RIGHT (id1)">
        <plot flip_x="false" flip_y="false" line_width="1.0" mode="TimeSeries">
         <range bottom="-0.061913" left="313.220147" right="318.225866" top="0.057919"/>
         <limitY/>
         <curve color="#1f77b4" name="/robot_state_CubeMars_id1/data[8]"/>
        </plot>
       </DockArea>
-      <DockArea name="current">
+      <DockArea name="current: LEFT (id2)">
        <plot flip_x="false" flip_y="false" line_width="1.0" mode="TimeSeries">
         <range bottom="-0.021346" left="313.220147" right="318.225866" top="0.041202"/>
         <limitY/>
@@ -77,15 +77,15 @@
    <Container>
     <DockSplitter count="1" orientation="-" sizes="1">
      <DockSplitter count="2" orientation="|" sizes="0.5;0.5">
-      <DockSplitter count="2" orientation="-" sizes="0.501684;0.498316">
-       <DockArea name="Phase Gait Map: left">
+      <DockSplitter count="2" orientation="-" sizes="0.5;0.5">
+       <DockArea name="Phase Gait Map: RIGHT leg (id1)">
         <plot flip_x="false" flip_y="false" line_width="1.0" mode="XYPlot">
          <range bottom="0.357753" left="-45.728139" right="45.842449" top="46.077545"/>
          <limitY/>
          <curve color="#f14cc1" curve_x="/phase_ctrl/left/data[10]" curve_y="/phase_ctrl/left/data[11]" name="/phase_ctrl/left/data[1[0];1]]"/>
         </plot>
        </DockArea>
-       <DockArea name="Torque Map">
+       <DockArea name="Torque Map: RIGHT leg (id1)">
         <plot flip_x="false" flip_y="false" line_width="1.0" mode="XYPlot">
          <range bottom="0.000000" left="0.000000" right="0.000000" top="0.000000"/>
          <limitY/>
@@ -93,15 +93,15 @@
         </plot>
        </DockArea>
       </DockSplitter>
-      <DockSplitter count="2" orientation="-" sizes="0.500561;0.499439">
-       <DockArea name="Phase Gait Map: right">
+      <DockSplitter count="2" orientation="-" sizes="0.5;0.5">
+       <DockArea name="Phase Gait Map: LEFT leg (id2)">
         <plot flip_x="false" flip_y="false" line_width="1.0" mode="XYPlot">
          <range bottom="-67.970739" left="-43.060699" right="40.579824" top="-25.969437"/>
          <limitY/>
          <curve color="#17becf" curve_x="/phase_ctrl/right/data[10]" curve_y="/phase_ctrl/right/data[11]" name="/phase_ctrl/right/data[1[0];1]]"/>
         </plot>
        </DockArea>
-       <DockArea name="Torque Map">
+       <DockArea name="Torque Map: LEFT leg (id2)">
         <plot flip_x="false" flip_y="false" line_width="1.0" mode="XYPlot">
          <range bottom="0.000000" left="0.000000" right="0.000000" top="0.000000"/>
          <limitY/>
@@ -113,7 +113,29 @@
     </DockSplitter>
    </Container>
   </Tab>
-  <currentTabIndex index="1"/>
+  <Tab containers="1" tab_name="power">
+   <Container>
+    <DockSplitter count="2" orientation="-" sizes="0.5;0.5">
+       <DockArea name="Motor power (W): RIGHT leg (id1)">
+        <plot flip_x="false" flip_y="false" mode="TimeSeries" style="Sticks" line_width="3.0">
+         <range bottom="-1.000000" left="0.000000" right="5.000000" top="1.000000"/>
+         <limitY/>
+         <curve color="#1baf7a" name="assist_right_W"/>
+         <curve color="#d03b3b" name="resist_right_W"/>
+        </plot>
+       </DockArea>
+       <DockArea name="Motor power (W): LEFT leg (id2)">
+        <plot flip_x="false" flip_y="false" mode="TimeSeries" style="Sticks" line_width="3.0">
+         <range bottom="-1.000000" left="0.000000" right="5.000000" top="1.000000"/>
+         <limitY/>
+         <curve color="#1baf7a" name="assist_left_W"/>
+         <curve color="#d03b3b" name="resist_left_W"/>
+        </plot>
+       </DockArea>
+    </DockSplitter>
+   </Container>
+  </Tab>
+  <currentTabIndex index="2"/>
  </tabbed_widget>
  <use_relative_time_offset enabled="1"/>
  <streaming_buffer_size value="5"/>
@@ -244,7 +266,96 @@ end
  <previouslyLoaded_Datafiles/>
  <previouslyLoaded_Streamer name="ROS2 Topic Subscriber"/>
  <!-- - - - - - - - - - - - - - - -->
- <customMathEquations/>
+ <customMathEquations>
+  <snippet name="power_right_W">
+   <global></global>
+   <function>return 1.04 * value * v1 * math.pi / 180</function>
+   <linked_source>/robot_state_CubeMars_id1/data[8]</linked_source>
+   <additional_sources>
+    <v1>/robot_state_CubeMars_id1/data[2]</v1>
+   </additional_sources>
+  </snippet>
+  <snippet name="power_right_avg_W">
+   <global>avg = 0
+last = nil</global>
+   <function>local p = 1.04 * value * v1 * math.pi / 180
+if last ~= nil and time &gt; last then avg = avg + (p - avg) * (1 - math.exp(-(time - last) / 3.0)) end
+last = time
+return avg</function>
+   <linked_source>/robot_state_CubeMars_id1/data[8]</linked_source>
+   <additional_sources>
+    <v1>/robot_state_CubeMars_id1/data[2]</v1>
+   </additional_sources>
+  </snippet>
+  <snippet name="power_left_W">
+   <global></global>
+   <function>return -1.04 * value * v1 * math.pi / 180</function>
+   <linked_source>/robot_state_CubeMars_id2/data[8]</linked_source>
+   <additional_sources>
+    <v1>/robot_state_CubeMars_id2/data[2]</v1>
+   </additional_sources>
+  </snippet>
+  <snippet name="power_left_avg_W">
+   <global>avg = 0
+last = nil</global>
+   <function>local p = -1.04 * value * v1 * math.pi / 180
+if last ~= nil and time &gt; last then avg = avg + (p - avg) * (1 - math.exp(-(time - last) / 3.0)) end
+last = time
+return avg</function>
+   <linked_source>/robot_state_CubeMars_id2/data[8]</linked_source>
+   <additional_sources>
+    <v1>/robot_state_CubeMars_id2/data[2]</v1>
+   </additional_sources>
+  </snippet>
+   <snippet name="assist_right_W">
+   <global>sm = 0
+last = nil</global>
+   <function>local p = 1.04 * value * v1 * math.pi / 180
+if last ~= nil and time &gt; last then sm = sm + (p - sm) * (1 - math.exp(-(time - last) / 0.05)) end
+last = time
+return math.max(sm, 0)</function>
+   <linked_source>/robot_state_CubeMars_id1/data[8]</linked_source>
+   <additional_sources>
+    <v1>/robot_state_CubeMars_id1/data[2]</v1>
+   </additional_sources>
+  </snippet>
+  <snippet name="resist_right_W">
+   <global>sm = 0
+last = nil</global>
+   <function>local p = 1.04 * value * v1 * math.pi / 180
+if last ~= nil and time &gt; last then sm = sm + (p - sm) * (1 - math.exp(-(time - last) / 0.05)) end
+last = time
+return math.min(sm, 0)</function>
+   <linked_source>/robot_state_CubeMars_id1/data[8]</linked_source>
+   <additional_sources>
+    <v1>/robot_state_CubeMars_id1/data[2]</v1>
+   </additional_sources>
+  </snippet>
+  <snippet name="assist_left_W">
+   <global>sm = 0
+last = nil</global>
+   <function>local p = -1.04 * value * v1 * math.pi / 180
+if last ~= nil and time &gt; last then sm = sm + (p - sm) * (1 - math.exp(-(time - last) / 0.05)) end
+last = time
+return math.max(sm, 0)</function>
+   <linked_source>/robot_state_CubeMars_id2/data[8]</linked_source>
+   <additional_sources>
+    <v1>/robot_state_CubeMars_id2/data[2]</v1>
+   </additional_sources>
+  </snippet>
+  <snippet name="resist_left_W">
+   <global>sm = 0
+last = nil</global>
+   <function>local p = -1.04 * value * v1 * math.pi / 180
+if last ~= nil and time &gt; last then sm = sm + (p - sm) * (1 - math.exp(-(time - last) / 0.05)) end
+last = time
+return math.min(sm, 0)</function>
+   <linked_source>/robot_state_CubeMars_id2/data[8]</linked_source>
+   <additional_sources>
+    <v1>/robot_state_CubeMars_id2/data[2]</v1>
+   </additional_sources>
+  </snippet>
+</customMathEquations>
  <snippets/>
  <colorMaps/>
  <!-- - - - - - - - - - - - - - - -->

@@ -23,6 +23,7 @@ from kinematic_control.safety import LEG_MOTOR, make_leg_safety
 from kinematic_control.torque_map import TorqueMap
 
 DT = 0.02          # boards report at 50 Hz
+QUEUE = 50         # incoming messages kept: Wi-Fi delivers bursts of ~25, 10 was too few
 STRIDE_M = 1.25    # fixed stride for the torque map (the phase portrait doesn't estimate it)
 INCLINE = 0.0      # level walking for now
 
@@ -50,6 +51,7 @@ class LegPipeline:
         return n
 
     def step(self, board_time: float, board_angle: float, board_velocity: float) -> list:
+        elapsed = None if self.last_time is None else board_time - self.last_time
         dropped = self.dropped_ticks(board_time)
         angle = float(self.frame.hip_angle(board_angle))
         velocity = float(self.frame.hip_velocity(board_velocity))
@@ -57,7 +59,7 @@ class LegPipeline:
         phase = self.estimator.step(angle)
         walking = self.estimator.walking
         desired = self.tmap.command(phase, 0.0, STRIDE_M, INCLINE) if phase is not None else 0.0
-        safe = self.safety.step(desired, walking, angle, velocity)
+        safe = self.safety.step(desired, walking, angle, velocity, elapsed)
 
         est = self.estimator
         ready = phase is not None
@@ -102,7 +104,7 @@ def main():
                 self.pubs[leg] = self.create_publisher(Float64MultiArray, f"/phase_ctrl/{leg}", 10)
                 topic = f"/robot_state_CubeMars_id{LEG_MOTOR[leg]}"
                 self.create_subscription(Float64MultiArray, topic,
-                                         lambda msg, leg=leg: self.on_state(leg, msg), 10)
+                                         lambda msg, leg=leg: self.on_state(leg, msg), QUEUE)
                 self.get_logger().info(f"{leg}: {topic} -> /phase_ctrl/{leg}  (zero {zero:+.1f} deg)")
 
             self.create_service(Trigger, "~/reset", self.on_reset)

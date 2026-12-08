@@ -113,3 +113,25 @@ def test_rate_scales_with_peak():
     s = make_leg_safety("left", DT, peak_Nm=0.5)
     assert s.limits.max_rate == 5.0
     assert make_leg_safety("left", DT).limits.max_rate == 20.0   # no peak -> unchanged
+
+
+def _jump(deg, elapsed):
+    s = Safety(Limits())
+    s.enable()
+    s.step(0.5, True, 0.0, 0.0, 0.02)
+    s.step(0.5, True, deg, 0.0, elapsed)
+    return s.fault is not None
+
+
+def test_missed_samples_are_not_a_jump():
+    # the 2026-12-01 walk gaps: 24.7 deg over 0.17 s, 22.9 deg over 0.36 s
+    assert not _jump(24.7, 0.17) and not _jump(-22.9, 0.36)
+
+
+def test_real_jump_still_faults():
+    for deg in (15.1, 30.0, -30.0):
+        assert _jump(deg, 0.02) and _jump(deg, None)      # no missed samples: unchanged
+    for bad in (0.0, -5.0, float("nan")):
+        assert _jump(16.0, bad)                           # nonsense time gets no allowance
+    assert _jump(30.0, 0.04)                              # 1 missed sample allows 21 deg
+    assert _jump(41.0, 5.0) and _jump(-41.0, 0.5)         # never more than 40 deg

@@ -39,6 +39,11 @@ class Limits:
     ext_limit: float = -20.0        # beyond this, no torque pushing further into extension
     fault_angle_margin: float = 30.0   # this far past a limit = fault (sensor or strap problem)
     fault_jump: float = 15.0        # angle change in one tick that can't be physical
+    # Missed samples (Wi-Fi) make a normal swing look like a jump, so the limit grows with the time
+    # that really passed: + gap_speed deg/s for the extra time, never above gap_jump_max. No missed
+    # samples = the plain fault_jump. (Walks 2026-12-01: swing peaks ~250 deg/s, gaps 0.15-0.36 s.)
+    gap_speed: float = 300.0        # deg/s
+    gap_jump_max: float = 40.0      # deg
     fault_velocity: float = 600.0   # deg/s
 
 
@@ -82,15 +87,24 @@ class Safety:
         self.last_angle = None
 
     # ---- 1. Faults ---------------------------------------------------------------------------
-    def check_faults(self, torque: float, angle: float, velocity: float):
+    def jump_limit(self, elapsed: float = None) -> float:
+        """Biggest believable angle change (deg) since the last sample. elapsed = board time since
+        then (s). Unknown, backwards or a normal tick -> the plain fault_jump."""
+        L = self.limits
+        if elapsed is None or not np.isfinite(elapsed) or elapsed <= 1.5 * self.dt:
+            return L.fault_jump
+        return min(L.fault_jump + L.gap_speed * (elapsed - self.dt), max(L.gap_jump_max, L.fault_jump))
+
+    def check_faults(self, torque: float, angle: float, velocity: float, elapsed: float = None):
         """Return a reason string if something is impossible or broken, else None:
-        NaN/inf input, angle jump > fault_jump in one tick, |velocity| > fault_velocity,
+        NaN/inf input, angle jump > jump_limit(elapsed), |velocity| > fault_velocity,
         angle more than fault_angle_margin past a limit."""
         L = self.limits
         if not (np.isfinite(torque) and np.isfinite(angle) and np.isfinite(velocity)):
             return "non-finite input"
-        if self.last_angle is not None and abs(angle - self.last_angle) > L.fault_jump:
-            return f"angle jumped {angle - self.last_angle:+.1f} deg in one tick"
+        if self.last_angle is not None and abs(angle - self.last_angle) > self.jump_limit(elapsed):
+            since = "one tick" if elapsed is None or elapsed <= 1.5 * self.dt else f"{elapsed:.2f} s"
+            return f"angle jumped {angle - self.last_angle:+.1f} deg in {since}"
         if abs(velocity) > L.fault_velocity:
             return f"velocity {velocity:.0f} deg/s"
         if angle > L.flex_limit + L.fault_angle_margin or angle < L.ext_limit - L.fault_angle_margin:
@@ -144,9 +158,11 @@ class Safety:
         return max(self.last_torque - d, min(self.last_torque + d, torque))
 
     # ---- One tick ----------------------------------------------------------------------------
-    def step(self, torque: float, walking: bool, angle: float, velocity: float) -> float:
-        """One tick: desired torque in, safe torque out (Nm, + = flexion)."""
-        reason = self.check_faults(torque, angle, velocity)
+    def step(self, torque: float, walking: bool, angle: float, velocity: float,
+             elapsed: float = None) -> float:
+        """One tick: desired torque in, safe torque out (Nm, + = flexion). elapsed = board time since
+        the last sample (s), only used to judge angle jumps."""
+        reason = self.check_faults(torque, angle, velocity, elapsed)
         if reason is not None and self.fault is None:
             self.fault = reason
             self.enabled = False
