@@ -1,0 +1,37 @@
+off                      vs none +1.81% [+1.47,+2.16] people<0: 0/10 worst +2.82 | vs motor-off +0.00 | rms moment +1.41% | exo+ 0.23 exo- -0.59 J | same sign 24% | motor peak 0.00 | faults 0/29 | n 29
+0.5Nm s0                 vs none +0.89% [+0.68,+1.12] people<0: 0/10 worst +1.56 | vs motor-off -0.92 | rms moment +0.86% | exo+ 0.31 exo- -0.45 J | same sign 36% | motor peak 0.34 | faults 0/29 | n 29
+0.5Nm s5                 vs none +0.77% [+0.57,+0.99] people<0: 0/10 worst +1.41 | vs motor-off -1.04 | rms moment +0.97% | exo+ 0.35 exo- -0.45 J | same sign 35% | motor peak 0.34 | faults 0/29 | n 29
+1Nm s0                   vs none -0.03% [-0.14,+0.10] people<0: 7/10 worst +0.35 | vs motor-off -1.84 | rms moment +0.33% | exo+ 0.42 exo- -0.34 J | same sign 50% | motor peak 0.67 | faults 0/29 | n 29
+1Nm s5                   vs none -0.27% [-0.41,-0.12] people<0: 8/10 worst +0.12 | vs motor-off -2.07 | rms moment +0.53% | exo+ 0.50 exo- -0.34 J | same sign 47% | motor peak 0.67 | faults 0/29 | n 29
+1.5Nm s0                 vs none -0.94% [-1.13,-0.81] people<0: 10/10 worst -0.71 | vs motor-off -2.75 | rms moment -0.21% | exo+ 0.55 exo- -0.27 J | same sign 63% | motor peak 1.01 | faults 0/29 | n 29
+1.5Nm s5                 vs none -1.30% [-1.56,-1.10] people<0: 10/10 worst -0.90 | vs motor-off -3.11 | rms moment +0.10% | exo+ 0.69 exo- -0.27 J | same sign 57% | motor peak 1.01 | faults 0/29 | n 29
+2Nm s0                   vs none -1.86% [-2.18,-1.60] people<0: 10/10 worst -1.32 | vs motor-off -3.67 | rms moment -0.75% | exo+ 0.71 exo- -0.21 J | same sign 73% | motor peak 1.35 | faults 0/29 | n 29
+2Nm s5                   vs none -2.33% [-2.74,-1.98] people<0: 10/10 worst -1.57 | vs motor-off -4.14 | rms moment -0.33% | exo+ 0.91 exo- -0.22 J | same sign 65% | motor peak 1.35 | faults 0/29 | n 29
+3Nm s0                   vs none -3.68% [-4.30,-3.15] people<0: 10/10 worst -2.53 | vs motor-off -5.49 | rms moment -1.81% | exo+ 1.09 exo- -0.16 J | same sign 86% | motor peak 2.02 | faults 0/29 | n 29
+3Nm s5                   vs none -4.37% [-5.11,-3.73] people<0: 10/10 worst -2.90 | vs motor-off -6.18 | rms moment -1.19% | exo+ 1.36 exo- -0.16 J | same sign 77% | motor peak 2.02 | faults 0/29 | n 29
+4Nm s0                   vs none -5.49% [-6.40,-4.68] people<0: 10/10 worst -3.74 | vs motor-off -7.30 | rms moment -2.87% | exo+ 1.52 exo- -0.16 J | same sign 92% | motor peak 2.70 | faults 0/29 | n 29
+4Nm s5                   vs none -6.41% [-7.48,-5.45] people<0: 10/10 worst -4.23 | vs motor-off -8.21 | rms moment -2.03% | exo+ 1.86 exo- -0.14 J | same sign 84% | motor peak 2.70 | faults 0/29 | n 29
+2Nm s50 (wrong timing)   vs none +5.49% [+4.53,+6.52] people<0: 0/10 worst +8.22 | vs motor-off +3.68 | rms moment +3.52% | exo+ 0.15 exo- -1.36 J | same sign 6% | motor peak 1.35 | faults 0/29 | n 29
+2Nm s25                  vs none +0.66% [+0.20,+1.16] people<0: 2/10 worst +2.01 | vs motor-off -1.15 | rms moment +1.86% | exo+ 0.76 exo- -0.57 J | same sign 26% | motor peak 1.35 | faults 0/29 | n 29
+2Nm s5 lag50             vs none -2.18% [-2.55,-1.87] people<0: 10/10 worst -1.49 | vs motor-off -3.99 | rms moment -0.46% | exo+ 0.83 exo- -0.21 J | same sign 68% | motor peak 1.35 | faults 0/29 | n 29
+2Nm s5 lag60             vs none -2.26% [-2.66,-1.93] people<0: 10/10 worst -1.53 | vs motor-off -4.07 | rms moment -0.40% | exo+ 0.87 exo- -0.22 J | same sign 67% | motor peak 1.35 | faults 0/29 | n 29
+2Nm s5 lag80             vs none -2.37% [-2.78,-2.04] people<0: 10/10 worst -1.59 | vs motor-off -4.18 | rms moment -0.26% | exo+ 0.94 exo- -0.23 J | same sign 64% | motor peak 1.35 | faults 0/29 | n 29
+2Nm s5 lag100            vs none -2.39% [-2.82,-2.04] people<0: 10/10 worst -1.59 | vs motor-off -4.20 | rms moment -0.12% | exo+ 0.99 exo- -0.26 J | same sign 61% | motor peak 1.35 | faults 0/29 | n 29
+2Nm s0 lag50             vs none -1.53% [-1.80,-1.32] people<0: 10/10 worst -1.12 | vs motor-off -3.34 | rms moment -0.82% | exo+ 0.63 exo- -0.23 J | same sign 74% | motor peak 1.35 | faults 0/29 | n 29
+2Nm s0 lag60             vs none -1.70% [-2.00,-1.46] people<0: 10/10 worst -1.23 | vs motor-off -3.51 | rms moment -0.79% | exo+ 0.67 exo- -0.22 J | same sign 74% | motor peak 1.35 | faults 0/29 | n 29
+2Nm s0 lag80             vs none -2.00% [-2.34,-1.74] people<0: 10/10 worst -1.41 | vs motor-off -3.81 | rms moment -0.70% | exo+ 0.76 exo- -0.21 J | same sign 72% | motor peak 1.35 | faults 0/29 | n 29
+2Nm s0 lag100            vs none -2.24% [-2.62,-1.94] people<0: 10/10 worst -1.55 | vs motor-off -4.05 | rms moment -0.59% | exo+ 0.84 exo- -0.21 J | same sign 70% | motor peak 1.35 | faults 0/29 | n 29
+speed 0.8 off        +1.89%
+speed 0.8 0.5Nm s0   +0.85%
+speed 0.8 2Nm s0     -2.26%
+speed 0.8 2Nm s5     -2.94%
+speed 1.0 off        +1.80%
+speed 1.0 0.5Nm s0   +0.87%
+speed 1.0 2Nm s0     -1.91%
+speed 1.0 2Nm s5     -2.37%
+speed 1.2 off        +1.82%
+speed 1.2 0.5Nm s0   +0.99%
+speed 1.2 2Nm s0     -1.50%
+speed 1.2 2Nm s5     -1.80%
+per person 2Nm s0 AB01:-1.7 AB02:-1.5 AB03:-2.0 AB04:-1.9 AB05:-2.2 AB06:-1.6 AB07:-3.1 AB08:-1.3 AB09:-1.5 AB10:-1.8
+per person 2Nm s5 AB01:-2.0 AB02:-2.0 AB03:-2.7 AB04:-2.4 AB05:-2.8 AB06:-2.0 AB07:-3.8 AB08:-1.6 AB09:-1.9 AB10:-2.2

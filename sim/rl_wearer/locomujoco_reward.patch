@@ -1,0 +1,192 @@
+diff --git a/loco_mujoco/core/reward/trajectory_based.py b/loco_mujoco/core/reward/trajectory_based.py
+index 3b04d8b..8c04e79 100644
+--- a/loco_mujoco/core/reward/trajectory_based.py
++++ b/loco_mujoco/core/reward/trajectory_based.py
+@@ -215,6 +215,47 @@ class MimicReward(TrajectoryBasedReward):
+         self._joint_acc_coeff = kwargs.get("joint_acc_coeff", 0.0)
+         self._joint_torque_coeff = kwargs.get("joint_torque_coeff", 0.0)
+         self._action_rate_coeff = kwargs.get("action_rate_coeff", 0.0)
++        # penalty on total vertical ground force above a threshold (in body weights); off by default
++        self._grf_coeff = kwargs.get("grf_coeff", 0.0)
++        self._grf_threshold = kwargs.get("grf_threshold", 1.35)
++        # tracking of the total ground force implied by the trajectory's center-of-mass motion; off by default.
++        # grf_ref_path: .npy of shape (n_samples, 3), world-frame force per body weight, one row per trajectory sample.
++        self._grf_ref_w = kwargs.get("grf_ref_w", 0.0)
++        self._grf_ref_exp = kwargs.get("grf_ref_exp", 20.0)
++        self._grf_ref_axes = np.array([{"x": 0, "y": 1, "z": 2}[a] for a in kwargs.get("grf_ref_axes", "xz")])
++        self._grf_ref = np.load(kwargs["grf_ref_path"]).astype(np.float32) if self._grf_ref_w > 0.0 else None
++
++        # tracking of the root's forward (world x) velocity of the trajectory; off by default
++        self._root_vx_w = kwargs.get("root_vx_w", 0.0)
++        self._root_vx_exp = kwargs.get("root_vx_exp", 40.0)
++
++        # per-foot ground force tracking (MJX-JAX only, zero on the CPU backend); off by default.
++        # foot_ref_path: .npy (n_samples, 2, 3), feet in the order of foot_ref_geoms: forward force and vertical force
++        # in body weights, and vertical force times the forward lever from the ankle (body weight * m).
++        self._foot_f_w = kwargs.get("foot_f_w", 0.0)
++        self._foot_f_exp = kwargs.get("foot_f_exp", 10.0)
++        self._foot_m_w = kwargs.get("foot_m_w", 0.0)
++        self._foot_m_exp = kwargs.get("foot_m_exp", 300.0)
++        self._foot_on = self._foot_f_w > 0.0 or self._foot_m_w > 0.0
++        if self._foot_on:
++            self._foot_ref = np.load(kwargs["foot_ref_path"]).astype(np.float32)
++            self._foot_geoms = [env._model.geom(n).id for n in ("foot_box_r", "foot_box_l")]
++            self._foot_ankles = [env._model.joint(n).id for n in ("ankle_angle_r", "ankle_angle_l")]
++        # one-sided penalty on per-foot vertical force above its reference by more than a margin (body weights); catches
++        # short landing spikes (foot slap) that the exponential tracking term barely sees; off by default
++        self._foot_over_coeff = kwargs.get("foot_over_coeff", 0.0)
++        self._foot_over_margin = kwargs.get("foot_over_margin", 0.15)
++
++        # tracking of measured joint torque (actuator + passive, per total body mass); off by default.
++        # joint_tau_ref_path: .npy (n_samples, n_joints) in Nm/kg, columns in the order of joint_tau_names.
++        self._joint_tau_w = kwargs.get("joint_tau_w", 0.0)
++        # count data.qfrc_applied (e.g. an exoskeleton torque) as part of the joint torque; off by default
++        self._joint_tau_applied = bool(kwargs.get("joint_tau_include_applied", False))
++        self._joint_tau_exp = kwargs.get("joint_tau_exp", 5.0)
++        if self._joint_tau_w > 0.0:
++            self._joint_tau_ref = np.load(kwargs["joint_tau_ref_path"]).astype(np.float32)
++            self._joint_tau_dofs = np.array([int(env._model.joint(n).dofadr[0]) for n in
++                                             kwargs.get("joint_tau_names", ["hip_flexion_r", "hip_flexion_l"])])
+ 
+         # get main body name of the environment
+         self.main_body_name = self._info_props["upper_body_xml_name"]
+@@ -260,10 +301,23 @@ class MimicReward(TrajectoryBasedReward):
+         quat_in_qpos = np.concatenate(quat_in_qpos)
+         self._quat_in_qpos = np.array([True if q in quat_in_qpos else False for q in self._qpos_ind])
+ 
++        # optional per-joint weights for the qpos distance (dict joint name -> weight, others 1); the weighted mean
++        # over the compared non-quaternion entries keeps the same scale as the plain mean when all weights are 1
++        jw = dict(kwargs.get("qpos_joint_weights", None) or {})
++        w = np.ones(model.nq, dtype=np.float32)
++        for name, val in jw.items():
++            w[mj_jntid2qposid(model.joint(name).id, model)] = float(val)
++        keep = ~(self._quat_in_qpos | self._free_x_in_qpos | self._free_y_in_qpos)
++        self._qpos_keep = keep
++        self._qpos_w_vec = w[self._qpos_ind][keep] / w[self._qpos_ind][keep].mean()
++
+         # calc mask for the root free joint velocities
+         self._free_joint_qvel_ind = np.array(mj_jntname2qvelid(self._info_props["root_free_joint_xml_name"], model))
+         self._free_joint_qvel_mask = np.zeros(model.nv, dtype=bool)
+         self._free_joint_qvel_mask[self._free_joint_qvel_ind] = True
++        self._root_z_dof = int(self._free_joint_qvel_ind[2])
++        self._root_lin_dof = np.array(self._free_joint_qvel_ind[:3])
++        self._body_mass = float(model.body_mass.sum())
+ 
+     def init_state(self, env: Any,
+                    key: Any,
+@@ -314,6 +368,34 @@ class MimicReward(TrajectoryBasedReward):
+         carry = carry.replace(reward_state=reward_state)
+         return data, carry
+ 
++    def foot_quantities(self, data: Any) -> jnp.ndarray:
++        """
++        Per-foot ground force in body weights (MJX-JAX data).
++
++        Args:
++            data (Any): The MJX simulation data.
++
++        Returns:
++            jnp.ndarray: Array (2, 3): forward force, vertical force, vertical force times forward lever from the ankle.
++
++        """
++        con = data._impl.contact
++        adr = np.asarray(con.efc_address)
++        pyramid = data._impl.efc_force[adr[:, None] + np.arange(4)[None]]
++        local = jnp.stack([pyramid.sum(-1), (pyramid[:, 0] - pyramid[:, 1]) * con.friction[:, 0],
++                           (pyramid[:, 2] - pyramid[:, 3]) * con.friction[:, 1]], -1)
++        local = local * (adr >= 0)[:, None]
++        world = jnp.einsum("ni,nij->nj", local, con.frame) / (self._body_mass * 9.81)
++        out = []
++        for geom, ankle in zip(self._foot_geoms, self._foot_ankles):
++            on = jnp.any(con.geom == geom, axis=-1)[:, None]
++            f = world * on
++            # contact normals can point either way; the ground pushes up
++            f = f * jnp.sign(con.frame[:, 0, 2])[:, None]
++            out.append(jnp.stack([f[:, 0].sum(), f[:, 2].sum(),
++                                  jnp.sum(f[:, 2] * (con.pos[:, 0] - data.xanchor[ankle, 0]))]))
++        return jnp.stack(out)
++
+     @check_traj_provided
+     def __call__(self,
+                  state: Union[np.ndarray, jnp.ndarray],
+@@ -382,7 +464,10 @@ class MimicReward(TrajectoryBasedReward):
+                                                 main_site_id=self._main_site_id))
+ 
+         # calculate distances
+-        qpos_dist = backend.mean(backend.square(qpos[~self._quat_in_qpos] - qpos_traj[~self._quat_in_qpos]))
++        # Root x/y are excluded: episodes are recentered at reset but the trajectory is not, so including them
++        # adds a (hundreds of metres)^2 error that drives the qpos reward to exactly zero.
++        qpos_keep = self._qpos_keep
++        qpos_dist = backend.mean(self._qpos_w_vec * backend.square(qpos[qpos_keep] - qpos_traj[qpos_keep]))
+         qpos_dist += backend.mean(quaternion_angular_distance(qpos_quat, qpos_quat_traj, backend))
+         qvel_dist = backend.mean(backend.square(qvel - qvel_traj))
+         if len(self._rel_site_ids) > 1:
+@@ -431,11 +516,58 @@ class MimicReward(TrajectoryBasedReward):
+         else:
+             action_rate_reward = 0.0
+ 
++        # ground force cost: the root's vertical constraint force is the net vertical contact force on the body
++        if self._grf_coeff > 0.0:
++            body_weight = self._body_mass * 9.81
++            vertical_force = data.qfrc_constraint[self._root_z_dof] / body_weight
++            grf_reward = -backend.maximum(vertical_force - self._grf_threshold, 0.0)
++        else:
++            grf_reward = 0.0
++
++        # ground force tracking: the root's translational constraint force is the total contact force (world frame)
++        if self._grf_ref_w > 0.0:
++            ref_idx = traj_data.split_points[carry.traj_state.traj_no] + carry.traj_state.subtraj_step_no
++            force_ref = backend.asarray(self._grf_ref)[ref_idx][self._grf_ref_axes]
++            force = data.qfrc_constraint[self._root_lin_dof][self._grf_ref_axes] / (self._body_mass * 9.81)
++            grf_ref_reward = backend.exp(-self._grf_ref_exp * backend.sum(backend.square(force - force_ref)))
++        else:
++            grf_ref_reward = 0.0
++
++        # per-foot ground force and lever tracking
++        if self._foot_on and backend == jnp:
++            foot_idx = traj_data.split_points[carry.traj_state.traj_no] + carry.traj_state.subtraj_step_no
++            foot_err = self.foot_quantities(data) - backend.asarray(self._foot_ref)[foot_idx]
++            over = backend.maximum(foot_err[:, 1] - self._foot_over_margin, 0.0)
++            foot_over_pen = self._foot_over_coeff * backend.sum(backend.square(over))
++            foot_reward = (self._foot_f_w * backend.exp(-self._foot_f_exp * backend.sum(backend.square(foot_err[:, :2])))
++                           + self._foot_m_w * backend.exp(-self._foot_m_exp * backend.sum(backend.square(foot_err[:, 2]))))
++        else:
++            foot_reward = 0.0
++            foot_over_pen = 0.0
++
++        # measured joint torque tracking
++        if self._joint_tau_w > 0.0:
++            tau_idx = traj_data.split_points[carry.traj_state.traj_no] + carry.traj_state.subtraj_step_no
++            qf = data.qfrc_actuator + data.qfrc_passive + (data.qfrc_applied if self._joint_tau_applied else 0.0)
++            tau = qf[self._joint_tau_dofs] / self._body_mass
++            tau_err = backend.sum(backend.square(tau - backend.asarray(self._joint_tau_ref)[tau_idx]))
++            joint_tau_reward = self._joint_tau_w * backend.exp(-self._joint_tau_exp * tau_err)
++        else:
++            joint_tau_reward = 0.0
++
++        # forward speed tracking: root x position is masked out above, so nothing else holds the walking speed
++        if self._root_vx_w > 0.0:
++            vx_dof = self._root_lin_dof[0]
++            root_vx_reward = backend.exp(-self._root_vx_exp * backend.square(data.qvel[vx_dof] - traj_data_single.qvel[vx_dof]))
++        else:
++            root_vx_reward = 0.0
++
+         # total penality rewards
+         total_penalities = (self._action_out_of_bounds_coeff * out_of_bound_reward
+                             + self._joint_acc_coeff * acceleration_reward
+                             + self._joint_torque_coeff * torque_reward
+-                            + self._action_rate_coeff * action_rate_reward)
++                            + self._action_rate_coeff * action_rate_reward
++                            + self._grf_coeff * grf_reward)
+         total_penalities = backend.maximum(total_penalities, -1.0)
+ 
+         # calculate total reward
+@@ -445,7 +577,7 @@ class MimicReward(TrajectoryBasedReward):
+                         + self._rpos_w_sum * rpos_reward + self._rquat_w_sum * rangles_reward
+                         + self._rvel_w_sum * rvel_rot_reward + self._rvel_w_sum * rvel_lin_reward)
+ 
+-        total_reward = total_reward + total_penalities
++        total_reward = total_reward + self._grf_ref_w * grf_ref_reward + self._root_vx_w * root_vx_reward + foot_reward - foot_over_pen + joint_tau_reward + total_penalities
+ 
+         # clip to positive values
+         total_reward = backend.maximum(total_reward, 0.0)
