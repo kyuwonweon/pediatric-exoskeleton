@@ -64,3 +64,23 @@ build-*/
 .Trashes
 ehthumbs.db
 Thumbs.db
+# ==========================================
+# Data and generated outputs (not stored in git)
+# ==========================================
+data/*
+!data/README.md
+sim/exo_model/usb_logs/
+sim/exo_model/replays/
+sim/exo_model/videos/
+sim/virtual_bench/results/*.npy
+sim/virtual_bench/results/*.png
+sim/rl_wearer/outputs/*
+!sim/rl_wearer/outputs/rez_S8/
+sim/rl_wearer/*.log
+sim/rl_wearer/*.cmd
+sim/rl_wearer/*_eval.txt
+sim/rl_wearer/hip_check/rez/ab01.npz
+sim/rl_wearer/hip_check/rez/roll_*
+sim/rl_wearer/hip_check/exo/frozen/
+sim/rl_wearer/hip_check/exo/adapt/
+sim/rl_wearer/hip_check/exo/media/

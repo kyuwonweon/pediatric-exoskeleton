@@ -15,13 +15,15 @@ What we want out: one row per stride, so the gait model can be fit with plain le
     torque[k, :]  internal hip moment over the stride (Nm/kg); + is flexion, - is extension
     speed[k], incline[k], stride_time[k], stride_length[k], leg[k], subject[k]
 """
+import os
 from dataclasses import dataclass
 from pathlib import Path
 
 
 import numpy as np
 
-DEFAULT_PATH = Path.home() / "Desktop/projects/final/data/reznick/Normalized.mat"
+# Set REZNICK_MAT to use another location (see data/README.md).
+DEFAULT_PATH = Path(os.environ.get("REZNICK_MAT", Path(__file__).resolve().parents[2] / "data/reznick/Normalized.mat"))
 N_POINTS = 150                       # samples per normalized stride
 PHASE = np.linspace(0, 1, N_POINTS)  # 0 = heel strike, 1 = next heel strike
 

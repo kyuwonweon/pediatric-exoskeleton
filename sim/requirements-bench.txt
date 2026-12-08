@@ -1,0 +1,8 @@
+# Exo arm model and virtual bench (tested with Python 3.12)
+mujoco==3.6.0
+numpy<2
+scipy
+h5py
+matplotlib
+pyserial      # only for the board tools / USB logger
+pandas        # only for sim/exo_model/analysis

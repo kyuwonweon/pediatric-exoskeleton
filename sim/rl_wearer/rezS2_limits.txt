@@ -1,0 +1,9 @@
+rez_S2 pass limits, written 2026-12-04 BEFORE training (baseline = rez_FT 10M, roll_rez_FT_kn.npz)
+1. No falls in 60 s plain-MuJoCo rollout.
+2. Joint RMSE < 3.5 deg for every joint (ev2.py, every episode). rez_FT: worst 5.1 (L ankle), R ankle 4.3-5.0.
+3. Speed 1.20-1.30 m/s (ref 1.25). rez_FT 1.33.
+4. Heel strike 0-5% vertical GRF <= 0.90 BW per foot (ev.py; human 0.56 [0.46-0.74]). rez_FT 1.04/0.64.
+5. Hip moment RMSE < 0.20 Nm/kg both legs (rewarded). rez_FT .18/.23.
+6. UNREWARDED knee/ankle moment vs AB01 (ev3.py -1 1): not worse than rez_FT by more than 0.03.
+   knee RMSE R<=0.26 L<=0.26 (rez_FT .23/.23); ankle RMSE R<=0.32 L<=0.24 (rez_FT .29/.21).
+Pass all -> second seed (SEED=+seed=2 RUN=rez_S2s2). Fail -> report; do not tune further without asking.

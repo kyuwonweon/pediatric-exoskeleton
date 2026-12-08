@@ -1,0 +1,225 @@
+{
+  "comment_robots": {
+    "Comment_order": "The order if multiple will be left->right and hip->knee-ankle"
+  },
+  "CubeMars_BenchTop01": {
+    "K_initial": 0.0,
+    "B_initial": 0.0,
+    "comment_K_initial": "K_initial/B_initial = gains applied whenever the controller is disabled (0/0 = limp).",
+    "enable_gain_ramp_s": 0.5,
+    "comment_enable_gain_ramp_s": "On controller enable, K and B ramp from 0 to the state values over this time [s]; 0 = no ramp.",
+    "K_bounds": [0.0, 3.0],
+    "B_bounds": [0.0, 0.5],
+    "jointOffset": 2613,
+    "can_node_id": 1,
+    "can_id_stride": 32,
+    "position_limits": [-50, 50],
+    "joint_direction": -1,
+    "joint_zero_deg": 109.95,
+    "comment_joint_coordinates": "Hip convention (2026-11-12, sign fixed 2026-11-16): 0 deg = thigh vertical in aligned upright standing, + flexion/forward, - extension/backward. joint = joint_direction*(servo_deg - joint_zero_deg); joint_zero_deg = servo deg at aligned standing. joint_direction flipped 2026-11-16 (CM01 1->-1, CM02 -1->+1) after a flexion command moved the thigh backward. Stops: CM01 flex +91 / ext -53, CM02 flex +55 / ext <= -74. servo_deg already includes jointOffset; limits and targets are joint degrees.",
+    "comment_can": "3883Set can_node_id different on each board; can_id = base + node_id*stride + idx"
+  },
+  "foxKnee_PassiveFeet": {
+    "I": 0.002,
+    "mass": 2.55,
+    "mass_foot": 0.5,
+    "l_com": 0.24,
+    "l_foot": 0.15,
+    "K_spring": 0.0124,
+    "eq_angle": -29.85,
+    "b": 0.03,
+    "v_th": 3,
+    "stic_p" : -0.0017,
+    "coul_p": -0.185,
+    "tau_offset": 0.0,
+    "K_initial": 1.0,
+    "B_initial": 0.1,
+    "K_bounds": [0.0, 3.0],
+    "B_bounds": [0.0, 0.5],
+    "My_offset": 2.2,
+    "ratio_jlc": 2,
+    "filt_loadcell": 1.0
+  },
+  "foxKnee_KneeExo": {
+    "I": [0.002,0.002],
+    "mass": [0.25, 3.0],
+    "mass_foot": 0.3,
+    "l_com": [0.15, 0.15],
+    "l_foot": 0.01,
+    "K_spring": 0.0124,
+    "eq_angle": -29.85,
+    "b": 0.02,
+    "v_th": 3,
+    "stic_p" : 0.0035,
+    "coul_p": 0.25,
+    "tau_offset": 0.0,
+    "K_initial": 0.0,
+    "B_initial": 0.0,
+    "K_bounds": [0.0, 3.0],
+    "B_bounds": [0.0, 0.5],
+    "My_offset": 0.6,
+    "ratio_jlc": 2,
+    "filt_loadcell": 0.2
+  },
+  "reporter": {
+    "dim_robot_msg": 10,
+    "dim_ctrl_msg": 10,
+    "dim_decorator_msg": 5,
+    "dim_ctrl_fact_msg": 1,
+    "dim_rep_msg": 1,
+    "can_base_id": 1280,
+    "can_id_stride": 32,
+    "can_baudrate": 1000000,
+    "can_brs_baudrate": 1000000,
+    "can_sample_point": 50,
+    "can_tx_timeout_ms": 1,
+    "can_frames_per_callback": 16,
+    "port": {
+      "FOX_LEG_SHADOW": 12344,
+      "FOX_LEG_TAILS": 12345,
+      "CubeMars_BenchTop": 12346
+    },
+    "comment_reporter": "port should be changed every time u add a board",
+    "comment_can": "CAN TX base is base + node_id*stride + idx; lower frames_per_callback if drops are high",
+    "can_debug_enabled": false
+  },
+  "input_manager": {
+    "dim_robot_cmd": 4,
+    "dim_ctrl_cmd": 20,
+    "dim_ctrl_fact_cmd": 1,
+    "can_cmd_base_id": 768,
+    "can_id_stride": 32,
+    "can_fifo": 0,
+    "can_filter_bank": 12,
+    "can_baudrate": 1000000,
+    "can_brs_baudrate": 1000000,
+    "can_sample_point": 50,
+    "can_max_frames_per_callback": 64,
+    "can_debug_enabled": false,
+    "can_debug_period_ms": 1000,
+    "can_ack_enabled": true,
+    "can_ack_id_offset": 31,
+    "can_ack_tx_timeout_ms": 1,
+    "comment_can": "CAN RX base is can_cmd_base_id + active robot can_node_id*stride; ROS2canIP target node must match. After applying a complete command, the board sends an ACK on rx_base + can_ack_id_offset."
+  },
+  "ctrlFactory": {
+    "default_ctrl": "ctrlInterface",
+    "available_ctrl": ["ctrlInterface", "ctrlSMWalking", "ctrlSMWalking3States", "ctrlSMMultipleAct", "ctrlTeleopCAN", "ctrlPhaseTorque"]
+  },
+  "comment_ctrl": {
+    "Comment_ports": "All controllers share the same single port but they have different headers to avoid overlapping in comunication",
+    "Comment_robot": "Also different robots have different IP"
+  },
+  "ctrlInterface":{
+    "header": 0,
+    "FEEDFORWARD_TORQUE" :  0.0,
+    "decorators" : []
+  },
+  "ctrlFFTransp": {
+    "FEEDFORWARD_TORQUE" :  0.0,
+    "ROBOT_STATE" : 1,
+    "header": 1,
+    "decorators": []
+  },
+  "ctrlFBTranspSwing": {
+    "P_fb": 0.5,
+    "I_fb": 0.0,
+    "D_fb": 0.02,
+    "FEEDFORWARD_TORQUE" : 0.0,
+    "ROBOT_STATE" : 1,
+    "header": 2,
+    "decorators": ["ctrlFFTransp"]
+  },
+  "ctrlTelop": {
+    "K": 0.5,
+    "B": 0.1,
+    "eq_angle": 0,
+    "header": 3,
+    "FEEDFORWARD_TORQUE" :  0.0,
+    "decorators" : []
+  },
+    "ctrlSMWalking": {
+    "K": 0.5,
+    "B": 0.1,
+    "eq_angle": 0,
+    "header": 4,
+    "FEEDFORWARD_TORQUE" :  0.0,
+    "decorators" : []
+  },
+  "ctrlSMWalking3States": {
+    "K": 0.5,
+    "B": 0.1,
+    "eq_angle": 0,
+    "header": 8,
+    "FEEDFORWARD_TORQUE" :  0.0,
+    "decorators" : []
+  },
+  "ctrlSMMultipleAct": {
+    "K": 0.5,
+    "B": 0.1,
+    "eq_angle": 0,
+    "header": 9,
+    "FEEDFORWARD_TORQUE": 0.0,
+    "decorators": [],
+    "extension_q_eq_range": [-50, 10],
+    "flexion_q_eq_range": [0, 50],
+    "comment_q_eq_range": "Allowed Extension/Flexion q_eq [min, max] in joint deg (0 = thigh vertical, + flexion); profiles outside are rejected. Must also lie within the robot position_limits."
+  },
+  "ctrlTeleopCAN": {
+    "K": 0.5,
+    "B": 0.1,
+    "eq_angle": 0,
+    "header": 7,
+    "FEEDFORWARD_TORQUE": 0.0,
+    "decorators": [],
+    "remote_can_node_id": 2,
+    "remote_can_fifo": 1,
+    "remote_can_filter_bank": 14,
+    "rx_timeout_ms": 500
+  },
+  "ctrlOscillatorForce": {
+    "K": 1.0,
+    "B": 0.1,
+    "eq_angles": [10, 60],
+    "freq_oscillator": 0.5,
+    "freq_bounds": [0.25, 0.75],
+    "res_work_scaling_factors": [0.3, 200],
+    "alpha_ext_torque": 0.0,
+    "ext_torque_hysteresis_bounds": [-1, 1],
+    "FORGET_FACTOR": 0.99,
+    "FEEDFORWARD_TORQUE" :  0.0,
+    "header": 5,
+    "decorators" : ["ctrlFFTransp"]
+  },
+  "ctrlOscillatorPos": {
+    "K": 1.0,
+    "B": 0.1,
+    "amplitudes": [-12, 20, -2, -10],
+    "offset": 20,
+    "freq_oscillator": 0.5,
+    "freq_bounds": [0.25, 0.75],
+    "k_freq": 0.0,
+    "k_phase": 0.0,
+    "k_amp": 0.0,
+    "FEEDFORWARD_TORQUE" :  0.0,
+    "header": 6,
+    "decorators" : ["ctrlFFTransp"]
+  },
+  "comment_current": {
+    "comm": "During debug mode keep small (2) while the max value that could be use is around 20Amp"
+  },
+  "servo": {
+    "CURRENT_LIMIT" : 8.0
+  },
+  "ctrlPhaseTorque": {
+      "header": 10,
+      "FEEDFORWARD_TORQUE": 0.0,
+      "decorators": [],
+      "max_torque_Nm": 2.0,
+      "rx_timeout_ms": 100,
+      "torque_can_base_id": 1024,
+      "torque_can_fifo": 1,
+      "torque_can_filter_bank": 16,
+      "comment": "Applies torque streamed from the PC (kinematic_control phase controller). CAN id = torque_can_base_id (0x400) + can_node_id; payload [seq, flags(bit0=on), 0, 0, float32 Nm, + = flexion]. K=B=0; 0 Nm if no frame for rx_timeout_ms."
+  }
+}

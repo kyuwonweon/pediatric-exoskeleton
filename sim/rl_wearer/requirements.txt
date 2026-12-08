@@ -1,0 +1,6 @@
+# RL walker (tested with Python 3.12, NVIDIA GPU, CUDA 12)
+# LocoMuJoCo itself is installed from source at a fixed commit, see the README.
+jax[cuda12]==0.10.1   # LocoMuJoCo docs: avoid 0.10.0 and 0.10.2
+wandb
+h5py
+matplotlib
