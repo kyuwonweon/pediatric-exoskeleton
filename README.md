@@ -4,7 +4,7 @@ Control software for a lower-limb pediatric hip exoskeleton for children with ce
 developed at the Shirley Ryan AbilityLab.
 
 The main piece is a **gait-phase controller**. It estimates where the wearer is in the stride from
-the hip angle alone, then applies the hip torque a healthy hip produces at that point in the stride.
+the hip angle, then applies the hip torque an healthy hip produces at that point in the stride.
 
 **Project write-up:** [kyuwonweon.github.io/projects/exoskeleton](https://kyuwonweon.github.io/projects/exoskeleton/)
 
@@ -25,13 +25,11 @@ thigh angle ─► phase estimate ─► torque map ─► safety layer ─► m
 4. **Motor boards.** Custom MicroPython controllers on each leg receive torque commands and drive
    the motors.
 
-Steps 1–3 run in a ROS 2 node on the PC and stream commands to the boards over Wi-Fi at about 50 Hz.
+<img width="4546" height="714" alt="gait_block_diagram" src="https://github.com/user-attachments/assets/a889e068-d209-4886-b1ee-9819673ff35b" />
 
-![Phase portrait estimator](kinematic_control/docs/diagrams/phase_portrait_system.png)
 
-An EKF estimator (phase, phase rate, stride length, incline) is also implemented in
-`kinematic_control/kinematic_control/estimation/ekf/` and was checked on dataset subjects it never
-saw. The phase portrait estimator is the one used on hardware.
+An EKF estimator is also implemented and was checked on dataset subjects it never saw. 
+But the phase portrait estimator is the one used on hardware.
 
 ---
 
@@ -66,50 +64,16 @@ by a further ~15% on a sinusoidal trajectory.
 
 ---
 
-## Repository layout
-
-| Path | What it is |
-|---|---|
-| `kinematic_control/` | Gait-phase controller (plain Python; ROS 2 only in `ros/`) |
-| `kinematic_control/kinematic_control/estimation/` | Phase portrait and EKF phase estimators |
-| `kinematic_control/kinematic_control/torque_map.py` | Phase → hip torque map |
-| `kinematic_control/kinematic_control/safety.py` | Torque cap, rate limit, joint stops, sensor-jump check |
-| `kinematic_control/kinematic_control/ros/` | Live ROS 2 controller node and torque sender |
-| `kinematic_control/kinematic_control/models/` | Fitted gait, phase-lookup and torque models (JSON) |
-| `kinematic_control/tests/` | Unit tests for estimators, torque map, safety and sender |
-| `firmware/id1/`, `firmware/id2/` | MicroPython firmware as it runs on the left (id1) and right (id2) boards, including the `ctrlPhaseTorque` controller |
-| `firmware/tests/` | Desktop test of `ctrlPhaseTorque` with a fake `pyb` |
-| `scripts/` | ROS 2 bridges between the boards and ROS topics (Wi-Fi UDP/TCP and CAN-over-IP) |
-| `launch/` | ROS 2 launch files for the CubeMars CAN setup |
-| `micropython_logger/` | ROS 2 package modules: parameters, controller configs, reconfigure |
-| `config/`, `multiplot/` | PlotJuggler layouts for live plotting |
-| `sim/exo_model/` | MuJoCo model of the exo arm, fitted to bench logs; board tools and USB logger |
-| `sim/virtual_bench/` | Recorded walking from 10 people run through the controller code |
-| `sim/rl_wearer/` | RL-trained skeleton (LocoMuJoCo) walking with the exo and controller in the loop |
-| `sim/devices/HipExo/` | Earlier hip exo device model for MyoAssist |
-| `data/` | Where datasets go (not in git), see `data/README.md` |
-| `docs/` | Notes on the CAN bench setup |
-
----
-
 ## Getting started
 
-Tested on Ubuntu 24.04 with ROS 2 Kilted and Python 3.12.
-
-```bash
-mkdir -p ~/exo_ws/src && cd ~/exo_ws/src
-git clone https://github.com/kyuwonweon/pediatric-exsoskeleton.git
-cd ~/exo_ws && colcon build && source install/setup.bash
-```
+Tested with ROS 2 Kilted and Python 3.12.
 
 Most steps need the Reznick et al. 2021 walking dataset: download `Normalized.mat` and put it at
 `data/reznick/Normalized.mat`, or set `REZNICK_MAT` to its path (details in [`data/README.md`](data/README.md)).
 
-The commands below run from the repository root unless a `cd` is shown.
-
 ### 1. Controller
 
-**Live controller.** Run each step in its own terminal (after `source ~/exo_ws/install/setup.bash`).
+**Live controller.*
 
 1. **Board bridge** with the phase-torque controller on both boards:
 
@@ -122,10 +86,11 @@ The commands below run from the repository root unless a `cd` is shown.
    ```bash
    rqt
    ```
-   `enable_controller` turns torque on or off (your kill switch),
-   `max_torque_Nm` is the board's torque cap (0.1–2 Nm), and `rx_timeout_ms` is how long the board waits for a torque command before applying 0 Nm (250 ms works over Wi-Fi).
+   `enable_controller` turns torque on or off,
+   `max_torque_Nm` is the board's torque cap,
+   `rx_timeout_ms` is how long the board waits for a torque command before applying 0 Nm (250 ms works over Wi-Fi).
 
-3. **Phase controller node.** It only computes by default; torque is sent only when `send` is true:
+4. **Phase controller node.**
 
    ```bash
    cd kinematic_control
@@ -135,24 +100,14 @@ The commands below run from the repository root unless a `cd` is shown.
    ros2 service call /phase_controller/reset std_srvs/srv/Trigger                  # clear a latched fault
    ```
 
-   It publishes `/phase_ctrl/left` and `/phase_ctrl/right` with hip angle, phase, desired and safe torque, and fault flags. The full message layout is in the docstring of `phase_controller_node.py`.
-
-4. **PlotJuggler**, live view (tab 1: angle, velocity, acceleration, current; tab 2: phase portrait, torque map, and
+5. **PlotJuggler**, live view (tab 1: angle, velocity, acceleration, current; tab 2: phase portrait, torque map, and
    assist (green) vs resist (red) motor power):
 
    ```bash
    ros2 run plotjuggler plotjuggler -n -l config/PlotJuggler_RobotState_CubeMars0102.xml
    ```
-
-5. **Record a bag** of every topic, for analysis after the session:
-
-   ```bash
-   ros2 bag record -a -o walk_<speed>mph_<setting>
-   ```
-
-> **Safety:** enable `send` only with the exo on a bench or with a trained operator present, and start with a low
-> `peak_Nm` and `max_torque_Nm`. To stop: set `enable_controller` off in rqt, or Ctrl-C the phase node (the board
-> drops to 0 Nm after `rx_timeout_ms`).
+<img width="4546" height="714" alt="gait_block_diagram" src="https://github.com/user-attachments/assets/a109dffa-67c4-478b-a357-c56a4f30e58a" />
+![Uploading gait_block_diagram.svg…]()
 
 ### 2. Simulation
 
@@ -271,12 +226,40 @@ To let the walker adapt to the exo, add `+exo_peak=2.0 +$P.joint_tau_include_app
 so the simulation checks assist timing and hip work, not metabolic benefit. Its heel strike is harsher than the
 recording's (box-shaped foot).
 
+
 ---
+
+## Repository layout
+
+| Path | What it is |
+|---|---|
+| `kinematic_control/` | Gait-phase controller (plain Python; ROS 2 only in `ros/`) |
+| `kinematic_control/kinematic_control/estimation/` | Phase portrait and EKF phase estimators |
+| `kinematic_control/kinematic_control/torque_map.py` | Phase → hip torque map |
+| `kinematic_control/kinematic_control/safety.py` | Torque cap, rate limit, joint stops, sensor-jump check |
+| `kinematic_control/kinematic_control/ros/` | Live ROS 2 controller node and torque sender |
+| `kinematic_control/kinematic_control/models/` | Fitted gait, phase-lookup and torque models (JSON) |
+| `kinematic_control/tests/` | Unit tests for estimators, torque map, safety and sender |
+| `firmware/id1/`, `firmware/id2/` | MicroPython firmware as it runs on the left (id1) and right (id2) boards, including the `ctrlPhaseTorque` controller |
+| `firmware/tests/` | Desktop test of `ctrlPhaseTorque` with a fake `pyb` |
+| `scripts/` | ROS 2 bridges between the boards and ROS topics (Wi-Fi UDP/TCP and CAN-over-IP) |
+| `launch/` | ROS 2 launch files for the CubeMars CAN setup |
+| `micropython_logger/` | ROS 2 package modules: parameters, controller configs, reconfigure |
+| `config/`, `multiplot/` | PlotJuggler layouts for live plotting |
+| `sim/exo_model/` | MuJoCo model of the exo arm, fitted to bench logs; board tools and USB logger |
+| `sim/virtual_bench/` | Recorded walking from 10 people run through the controller code |
+| `sim/rl_wearer/` | RL-trained skeleton (LocoMuJoCo) walking with the exo and controller in the loop |
+| `sim/devices/HipExo/` | Earlier hip exo device model for MyoAssist |
+| `data/` | Where datasets go (not in git), see `data/README.md` |
+| `docs/` | Notes on the CAN bench setup |
+---
+
 
 ## Acknowledgements
 
 The board firmware, ROS bridges and CAN bench setup build on lab code by Lorenzo Vianello
 (Shirley Ryan AbilityLab), which I ported from ROS 1 to ROS 2 and extended.
+
 
 ## References
 
